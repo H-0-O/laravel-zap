@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace Zap\Models;
 
 use Carbon\Carbon;
@@ -11,13 +13,13 @@ use Illuminate\Support\Facades\Date;
 use PDO;
 
 /**
- * @property int $id
- * @property int $schedule_id
- * @property Carbon $date
- * @property Carbon|null $start_time
- * @property Carbon|null $end_time
- * @property bool $is_available
- * @property array|null $metadata
+ * @property int         $id
+ * @property int         $schedule_id
+ * @property Carbon      $date
+ * @property string|null $start_time
+ * @property string|null $end_time
+ * @property bool        $is_available
+ * @property array|null  $metadata
  * @property Carbon|null $created_at
  * @property Carbon|null $updated_at
  * @property-read Schedule $schedule
@@ -27,9 +29,7 @@ use PDO;
  */
 class SchedulePeriod extends Model
 {
-    /**
-     * The attributes that are mass assignable.
-     */
+    /** The attributes that are mass assignable. */
     protected $fillable = [
         'schedule_id',
         'date',
@@ -39,9 +39,7 @@ class SchedulePeriod extends Model
         'metadata',
     ];
 
-    /**
-     * The attributes that should be cast.
-     */
+    /** The attributes that should be cast. */
     protected $casts = [
         'date' => 'date',
         'start_time' => 'string',
@@ -50,62 +48,61 @@ class SchedulePeriod extends Model
         'metadata' => 'array',
     ];
 
-    /**
-     * Get the schedule that owns the period.
-     */
+    /** Convert the period to a human-readable string. */
+    public function __toString(): string
+    {
+        return sprintf(
+            '%s from %s to %s',
+            $this->date->format('Y-m-d'),
+            $this->start_time,
+            $this->end_time
+        );
+    }
+
+    /** Get the schedule that owns the period. */
     public function schedule(): BelongsTo
     {
         return $this->belongsTo(Schedule::class);
     }
 
-    /**
-     * Get the duration in minutes.
-     */
+    /** Get the duration in minutes. */
     public function getDurationMinutesAttribute(): int
     {
-        if (! $this->start_time || ! $this->end_time) {
+        if ( ! $this->start_time || ! $this->end_time) {
             return 0;
         }
 
         $baseDate = '2024-01-01'; // Use a consistent base date for time parsing
-        $start = Carbon::parse($baseDate.' '.$this->start_time);
-        $end = Carbon::parse($baseDate.' '.$this->end_time);
+        $start = Carbon::parse($baseDate . ' ' . $this->start_time);
+        $end = Carbon::parse($baseDate . ' ' . $this->end_time);
 
         return (int) $start->diffInMinutes($end);
     }
 
-    /**
-     * Get the full start datetime.
-     */
+    /** Get the full start datetime. */
     public function getStartDateTimeAttribute(): CarbonInterface
     {
-        return Date::parse($this->date->format('Y-m-d').' '.$this->start_time);
+        return Date::parse($this->date->format('Y-m-d') . ' ' . $this->start_time);
     }
 
-    /**
-     * Get the full end datetime.
-     */
+    /** Get the full end datetime. */
     public function getEndDateTimeAttribute(): CarbonInterface
     {
-        return Date::parse($this->date->format('Y-m-d').' '.$this->end_time);
+        return Date::parse($this->date->format('Y-m-d') . ' ' . $this->end_time);
     }
 
-    /**
-     * Check if this period overlaps with another period.
-     */
+    /** Check if this period overlaps with another period. */
     public function overlapsWith(SchedulePeriod $other): bool
     {
         // Must be on the same date
-        if (! $this->date->eq($other->date)) {
+        if ( ! $this->date->eq($other->date)) {
             return false;
         }
 
         return $this->start_time < $other->end_time && $this->end_time > $other->start_time;
     }
 
-    /**
-     * Check if this period is currently active (happening now).
-     */
+    /** Check if this period is currently active (happening now). */
     public function isActiveNow(): bool
     {
         $now = Carbon::now();
@@ -115,34 +112,26 @@ class SchedulePeriod extends Model
         return $now->between($startDateTime, $endDateTime);
     }
 
-    /**
-     * Scope a query to only include available periods.
-     */
+    /** Scope a query to only include available periods. */
     public function scopeAvailable(\Illuminate\Database\Eloquent\Builder $query): \Illuminate\Database\Eloquent\Builder
     {
         return $query->where('is_available', true);
     }
 
-    /**
-     * Scope a query to only include periods for a specific date.
-     */
+    /** Scope a query to only include periods for a specific date. */
     public function scopeForDate(\Illuminate\Database\Eloquent\Builder $query, string $date): \Illuminate\Database\Eloquent\Builder
     {
         return $query->where('date', Carbon::parse($date));
     }
 
-    /**
-     * Scope a query to only include periods within a time range.
-     */
+    /** Scope a query to only include periods within a time range. */
     public function scopeForTimeRange(\Illuminate\Database\Eloquent\Builder $query, string $startTime, string $endTime): \Illuminate\Database\Eloquent\Builder
     {
         return $query->where('start_time', '>=', $startTime)
             ->where('end_time', '<=', $endTime);
     }
 
-    /**
-     * Scope a query to find overlapping periods.
-     */
+    /** Scope a query to find overlapping periods. */
     public function scopeOverlapping(\Illuminate\Database\Eloquent\Builder $query, string $date, string $startTime, string $endTime, ?CarbonInterface $endDate = null): \Illuminate\Database\Eloquent\Builder
     {
         // Normalize input times to HH:MM format
@@ -169,22 +158,7 @@ class SchedulePeriod extends Model
         return $this->applyStandardTimeOverlap($query, $startTime, $endTime);
     }
 
-    /**
-     * Convert the period to a human-readable string.
-     */
-    public function __toString(): string
-    {
-        return sprintf(
-            '%s from %s to %s',
-            $this->date->format('Y-m-d'),
-            $this->start_time,
-            $this->end_time
-        );
-    }
-
-    /**
-     * Apply SQLite-specific time overlap conditions.
-     */
+    /** Apply SQLite-specific time overlap conditions. */
     private function applySqliteTimeOverlap($query, string $startTime, string $endTime)
     {
         return $query
@@ -192,9 +166,7 @@ class SchedulePeriod extends Model
             ->whereRaw('CASE WHEN LENGTH(end_time) = 4 THEN "0" || end_time ELSE end_time END > ?', [$startTime]);
     }
 
-    /**
-     * Apply standard SQL time overlap conditions (MySQL).
-     */
+    /** Apply standard SQL time overlap conditions (MySQL). */
     private function applyStandardTimeOverlap($query, string $startTime, string $endTime)
     {
         return $query
@@ -202,9 +174,7 @@ class SchedulePeriod extends Model
             ->whereRaw("LPAD(end_time, 5, '0') > ?", [$startTime]);
     }
 
-    /**
-     * Apply PostgreSQL-specific time overlap conditions.
-     */
+    /** Apply PostgreSQL-specific time overlap conditions. */
     private function applyPostgresTimeOverlap($query, string $startTime, string $endTime)
     {
         return $query
