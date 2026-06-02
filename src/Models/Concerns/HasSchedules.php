@@ -517,6 +517,14 @@ trait HasSchedules
 
         $allPeriods = collect();
 
+        $hasNonRecurringSchedule = $availabilitySchedules->contains(function($schedule){
+            return $schedule->is_recurring == 0;
+        });
+
+        if($hasNonRecurringSchedule) {
+            $availabilitySchedules = $availabilitySchedules->filter(fn($schedule) => $schedule->is_recurring == 0);
+        }
+        
         $availabilitySchedules->each(function (Schedule $schedule) use ($date, $checkDate, &$allPeriods) {
             if (! $schedule->isActiveOn($date)) {
                 return;
