@@ -1,14 +1,17 @@
 {
-    "name": "laraveljutsu/zap",
+    "name": "poolticket/laravel-zap",
     "description": "A flexible, performant, and developer-friendly schedule management system for Laravel",
     "type": "library",
     "keywords": ["laravel", "schedule", "management", "calendar", "booking"],
     "license": "MIT",
+    "homepage": "https://gitpool.poolticket.org/poolticket/laravel-zap",
+    "support": {
+        "source": "https://gitpool.poolticket.org/poolticket/laravel-zap"
+    },
     "authors": [
         {
-            "name": "Laravel Jutsu",
-            "email": "ludo@epekta.com",
-            "homepage": "https://laraveljutsu.net"
+            "name": "Poolticket",
+            "homepage": "https://gitpool.poolticket.org/poolticket"
         }
     ],
     "require": {
